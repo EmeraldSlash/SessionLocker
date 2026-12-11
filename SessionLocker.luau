@@ -6,7 +6,7 @@
 --
 -- Created by Rio Manson-Hay (@EmeraldSlash)
 --
--- Version: 13 (2026-04-10)
+-- Version: 14 (2026-12-11)
 --
 -- Change Log:
 --
@@ -181,6 +181,11 @@
 -- >> Added LockerState:IsAvailable() as a helper to check that the
 -- LockerState's save data can be modified with a guarantee that it will be
 -- included with the next save.
+--
+-- Version 14:
+--
+-- >> Fixed a bug with game:BindToClose() in the easy helpers, and some small
+-- >> code improvements.
 
 local Module = {}
 
@@ -1195,8 +1200,7 @@ Module.Default_LockerSpec_ReportDataStoreError = function(
 	-- If verbose logs are enabled, we give the error message with full details.
 	local LSpec: LockerSpec = LS.LockerSpec
 	if Module.QueryConfig(LSpec.VerboseLogs, Module.Default_VerboseLogs) then
-		local LogPrefix: string = LS.LogPrefix
-		warn(LS.LogPrefix..Message)
+		warn((LS.LogPrefix :: string)..Message)
 
 	-- Otherwise, we filter out all identifying information and just give the
 	-- generic message, if it isn't a known backend error.
@@ -1803,7 +1807,7 @@ function Module.LS_YieldUntilChangesSaved(LS: LockerState): boolean
 	elseif LS.ChangeId_Pending == LS.ChangeId_Saved then
 		Saved = true
 	else
-		local SC = Module.LS_WhenChangesSaved(LS, coroutine.running())
+		Module.LS_WhenChangesSaved(LS, coroutine.running())
 		Saved = coroutine.yield()
 	end
 	return Saved
@@ -2330,10 +2334,10 @@ local function PerformSessionLoad(
 			if not LoadNewSession then
 				break
 			else
-				local SLS: SessionLoadState = {
+				local NewSLS: SessionLoadState = {
 					NextAttemptAt = -math.huge;
 				}
-				LS.SessionLoadState = SLS
+				LS.SessionLoadState = NewSLS
 			end
 
 		elseif SLS.Thread then
@@ -2606,7 +2610,7 @@ local function PerformSessionSave(
 			if not CanBeginNewSave then
 				break
 			else
-				local SSS: SessionSaveState = {
+				local NewSSS: SessionSaveState = {
 					NextAttemptAt = -math.huge;
 
 					-- This value always gets updated when there is an active thread,
@@ -2616,7 +2620,7 @@ local function PerformSessionSave(
 					-- will just be overwritten.)
 					ShouldReleaseSession = false;
 				}
-				SS.SessionSaveState = SSS
+				SS.SessionSaveState = NewSSS
 			end
 
 		elseif SSS.Thread then
@@ -3098,8 +3102,8 @@ function Module.PP_Update(PP: ProductPurchaser)
 			while true do
 
 				-- Waiting for saves to complete.
-				local SCs = PPP.SavedConnections
-				if SCs then
+				if PPP.SavedConnections then
+					local SCs = PPP.SavedConnections
 
 					local Failed = false
 					local Index = #SCs
@@ -3398,7 +3402,6 @@ Module.Default_RemoteChangeSender_ReportDataStoreError = function(
 	-- If verbose logs are enabled, we give the error message with full details.
 	local LSpec: LockerSpec = RCS.LockerSpec
 	if Module.QueryConfig(LSpec.VerboseLogs, Module.Default_VerboseLogs) then
-		local LogPrefix: string = RCS.LogPrefix
 		warn(RCS.LogPrefix..Message)
 
 	-- Otherwise, we filter out all identifying information and just give the
@@ -4163,7 +4166,7 @@ function Module.EasyStoreCreate<T>(
 
 		if not State.ServerInitialized then
 			game:GetService("RunService").Heartbeat:Connect(EasyHeartbeat)
-			--game:BindToClose(EasyBindToClose)
+			game:BindToClose(EasyBindToClose)
 		end
 	end
 

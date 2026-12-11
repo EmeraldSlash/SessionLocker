@@ -6,11 +6,11 @@
 --
 -- Created by Rio Manson-Hay (@EmeraldSlash)
 --
--- Version: 14 (2026-11-07)
+-- Version: 15 (2026-12-11)
 --
 -- MARK: Change Log:
 --
--- Version 14: Complete API redesign and rewrite.
+-- Version 15: Complete API redesign and rewrite.
 
 local SessionLocker = {}
 
